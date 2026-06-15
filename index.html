@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>S-DES Simulator — Simplified Data Encryption Standard</title>
+  <meta name="description" content="Simulasi interaktif algoritma S-DES (Simplified Data Encryption Standard) untuk pembelajaran kriptografi. Tampilkan step-by-step Key Generation, Enkripsi, dan Dekripsi." />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0e1a'/%3E%3Ctext y='24' x='4' font-size='22' fill='%2300f5d4'%3E🔐%3C/text%3E%3C/svg%3E" />
+</head>
+<body>
+
+  <canvas id="particles"></canvas>
+
+  <div class="page-wrapper">
+
+    <!-- ========== HEADER ========== -->
+    <header class="site-header">
+      <div class="header-badge">
+        <span class="dot"></span>
+        Mata Kuliah Kriptografi &nbsp;·&nbsp; S-DES Simulator
+      </div>
+      <h1 class="site-title">
+        Simplified <span class="highlight">DES</span><br/>Encryption Simulator
+      </h1>
+      <p class="site-subtitle">
+        Visualisasi langkah-demi-langkah algoritma S-DES — dari pembangkitan kunci hingga enkripsi &amp; dekripsi 8-bit.
+      </p>
+    </header>
+
+    <!-- ========== INFO CHIPS ========== -->
+    <div class="info-chips">
+      <span class="chip chip-cyan">🔑 Kunci: 10-bit</span>
+      <span class="chip chip-violet">📝 Plaintext/Ciphertext: 8-bit</span>
+      <span class="chip chip-amber">⚡ Dua Putaran (Round)</span>
+      <span class="chip chip-cyan">🔐 Feistel Structure</span>
+    </div>
+
+    <!-- ========== ALGORITHM REFERENCE ========== -->
+    <div class="reference-card">
+      <div class="section-title">Tabel Referensi Algoritma</div>
+      <div class="ref-grid">
+        <div class="ref-item">
+          <div class="ref-name">P10</div>
+          <div class="ref-table">[3,5,2,7,4,10,1,9,8,6]</div>
+        </div>
+        <div class="ref-item">
+          <div class="ref-name">P8</div>
+          <div class="ref-table">[6,3,7,4,8,5,10,9]</div>
+        </div>
+        <div class="ref-item">
+          <div class="ref-name">IP</div>
+          <div class="ref-table">[2,6,3,1,4,8,5,7]</div>
+        </div>
+        <div class="ref-item">
+          <div class="ref-name">IP⁻¹</div>
+          <div class="ref-table">[4,1,3,5,7,2,8,6]</div>
+        </div>
+        <div class="ref-item">
+          <div class="ref-name">EP</div>
+          <div class="ref-table">[4,1,2,3,2,3,4,1]</div>
+        </div>
+        <div class="ref-item">
+          <div class="ref-name">P4</div>
+          <div class="ref-table">[2,4,3,1]</div>
+        </div>
+        <div class="ref-item">
+          <div class="ref-name">S0</div>
+          <div class="ref-table">[[1,0,3,2],[3,2,1,0],[0,2,1,3],[3,1,3,2]]</div>
+        </div>
+        <div class="ref-item">
+          <div class="ref-name">S1</div>
+          <div class="ref-table">[[0,1,2,3],[2,0,1,3],[3,0,1,0],[2,1,0,3]]</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== INPUT FORM ========== -->
+    <div class="input-card">
+      <div class="section-title">Input Data</div>
+
+      <!-- Examples -->
+      <div class="examples-row">
+        <span class="examples-label">Contoh cepat:</span>
+        <button class="example-btn" data-pt="10101010" data-key="1010000010" data-mode="encrypt">
+          Enkripsi: 10101010 / 1010000010
+        </button>
+        <button class="example-btn" data-pt="00000000" data-key="1111111111" data-mode="encrypt">
+          Enkripsi: 00000000 / 1111111111
+        </button>
+        <button class="example-btn" data-pt="11001100" data-key="0101010101" data-mode="decrypt">
+          Dekripsi: 11001100 / 0101010101
+        </button>
+      </div>
+
+      <div class="form-grid">
+        <!-- Plaintext / Ciphertext -->
+        <div class="form-group">
+          <label class="form-label" for="plaintext">
+            <span>Plaintext / Ciphertext</span>
+            <span class="bit-counter" id="pt-counter">0/8</span>
+          </label>
+          <input
+            type="text"
+            id="plaintext"
+            class="form-input"
+            placeholder="10101010"
+            maxlength="8"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <span class="error-msg" id="pt-error"></span>
+        </div>
+
+        <!-- Kunci -->
+        <div class="form-group">
+          <label class="form-label" for="key">
+            <span>Kunci (Key)</span>
+            <span class="bit-counter" id="key-counter">0/10</span>
+          </label>
+          <input
+            type="text"
+            id="key"
+            class="form-input"
+            placeholder="1010000010"
+            maxlength="10"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <span class="error-msg" id="key-error"></span>
+        </div>
+      </div>
+
+      <!-- Mode -->
+      <div class="form-group" style="margin-bottom: 24px;">
+        <label class="form-label">Mode Operasi</label>
+        <div class="mode-selector">
+          <label class="mode-option selected" id="mode-encrypt-label">
+            <input type="radio" name="mode-radio" value="encrypt" checked onchange="selectMode('encrypt')" />
+            <span class="mode-icon">🔒</span>
+            <div>
+              <div class="mode-text">Enkripsi</div>
+              <div class="mode-desc">Plaintext → Ciphertext</div>
+            </div>
+          </label>
+          <label class="mode-option" id="mode-decrypt-label">
+            <input type="radio" name="mode-radio" value="decrypt" onchange="selectMode('decrypt')" />
+            <span class="mode-icon">🔓</span>
+            <div>
+              <div class="mode-text">Dekripsi</div>
+              <div class="mode-desc">Ciphertext → Plaintext</div>
+            </div>
+          </label>
+        </div>
+        <!-- Hidden select for JS compat -->
+        <select id="mode" style="display:none">
+          <option value="encrypt">encrypt</option>
+          <option value="decrypt">decrypt</option>
+        </select>
+      </div>
+
+      <!-- Buttons -->
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="processSDES()">
+          ⚡ Proses S-DES
+        </button>
+        <button class="btn btn-secondary" onclick="resetForm()">
+          ↺ Reset
+        </button>
+      </div>
+    </div>
+
+    <!-- ========== RESULT SECTION ========== -->
+    <div id="result-section">
+
+      <!-- Result Card -->
+      <div class="result-card">
+        <div class="result-header">
+          <span class="result-icon" id="result-mode-icon">🔒</span>
+          <div>
+            <div class="result-title">Hasil <span id="result-mode-label">Enkripsi</span></div>
+          </div>
+        </div>
+        <div class="result-label">Output Bit-per-Bit</div>
+        <div class="output-bits-row" id="output-bits"></div>
+        <div class="result-label" style="margin-top:16px;">String Biner</div>
+        <div class="output-string" id="output-str"></div>
+      </div>
+
+      <!-- Toggle Solution -->
+      <div class="toggle-btn-wrapper">
+        <button id="toggle-btn" onclick="toggleSolution()">
+          <span id="toggle-icon">▼</span> Tampilkan Solusi Penyelesaian
+        </button>
+      </div>
+
+      <!-- Solution -->
+      <div id="solution-wrapper" class="hidden">
+        <div id="solution-container"></div>
+      </div>
+
+    </div>
+
+    <!-- ========== FOOTER ========== -->
+    <footer class="site-footer">
+      <p>Simplified Data Encryption Standard (S-DES) Simulator &mdash; Mata Kuliah Kriptografi &mdash; Semester Genap 2025/2026</p>
+      <p style="margin-top: 6px;">Nisa Muziyawati - Teknik Informatika 6B</p>
+    </footer>
+
+  </div><!-- /page-wrapper -->
+
+  <script src="script.js"></script>
+  <script>
+    // Mode toggle visual
+    function selectMode(val) {
+      document.getElementById('mode').value = val;
+      document.getElementById('mode-encrypt-label').classList.toggle('selected', val === 'encrypt');
+      document.getElementById('mode-decrypt-label').classList.toggle('selected', val === 'decrypt');
+    }
+  </script>
+</body>
+</html>
